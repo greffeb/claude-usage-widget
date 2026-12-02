@@ -54,7 +54,8 @@ def _refresh(refresh_token):
     resp = requests.post(
         TOKEN_URL,
         json={"grant_type": "refresh_token", "refresh_token": refresh_token, "client_id": CLIENT_ID},
-        impersonate="chrome",
+        # No impersonate="chrome" here: the token endpoint answers 429 to a browser fingerprint.
+        headers={"User-Agent": "claude-cli (external, cli)"},
         timeout=15,
     )
     if resp.status_code == 429:
