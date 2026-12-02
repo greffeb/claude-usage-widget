@@ -121,7 +121,11 @@ def _poll():
 
 def _poll_forever():
     while True:
-        time.sleep(_poll())
+        try:
+            delay = _poll()
+        except Exception:  # e.g. icon redraw failing during sleep/lock: never let the poll thread die
+            delay = REFRESH_INTERVAL
+        time.sleep(delay)
 
 
 # --- Tray ---
