@@ -51,7 +51,7 @@ pythonw main.py
 `launch_claude_widget.vbs`, which needs `pythonw` on your `PATH`. If you do not see the
 icon, it may be hidden in the taskbar's `^` menu: drag it out.
 
-Right-click the icon for **Start with Windows**, **Refresh** and **Quit**.
+Right-click the icon for **Start with Windows**, **Refresh**, **Log in** and **Quit**.
 
 ## How it works
 
@@ -66,7 +66,11 @@ Those are the only network requests, and nothing is sent anywhere else. They go 
 fingerprint.
 
 If the refresh is rate limited (HTTP 429), the widget keeps the last values and tries again
-15 minutes later. If you have been logged out, run `claude login`.
+15 minutes later.
+
+Claude Code logins end after a while, even if you use them every day. When that happens,
+right-click the icon and choose **Log in**: it runs `claude auth login`, which opens your
+browser, and the icon refreshes once you are done.
 
 ## Disclaimer
 

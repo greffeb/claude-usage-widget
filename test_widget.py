@@ -3,6 +3,7 @@
 import json
 import time
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 
@@ -121,6 +122,26 @@ def test_elapsed_and_reset_formatting():
     assert main.format_reset(now + timedelta(hours=2, minutes=30, seconds=5)) == "2h30"
     assert main.format_reset(now + timedelta(days=2, hours=19, minutes=30)) == "2d19h"
     assert main.format_reset(now + timedelta(minutes=26, seconds=30)) == "26min"
+
+
+# --- "Log in" menu entry ---
+
+def test_log_in_runs_claude_login_then_polls(tmp_path, monkeypatch):
+    (tmp_path / "claude.cmd").write_text('@echo %*> "%~dp0args.txt"')
+    monkeypatch.setenv("PATH", str(tmp_path))
+    seen_by_poll = []
+    monkeypatch.setattr(main, "_poll", lambda: seen_by_poll.append((tmp_path / "args.txt").read_text().strip()))
+    main._log_in()
+    assert seen_by_poll == ["auth login"]  # polled once, after the login command ended
+
+
+def test_log_in_without_claude_code_tells_the_user(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path))
+    messages = []
+    monkeypatch.setattr(main, "_tray", SimpleNamespace(notify=messages.append))
+    monkeypatch.setattr(main, "_poll", lambda: pytest.fail("nothing to poll for"))
+    main._log_in()
+    assert len(messages) == 1 and "not found" in messages[0]
 
 
 # --- tooltip drawing ---

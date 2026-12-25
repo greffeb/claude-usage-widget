@@ -2,6 +2,8 @@
 
 import ctypes
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -102,14 +104,14 @@ def _poll():
     try:
         _state = (get_usage(oauth_client.get_access_token()), None)
     except CredentialsUnavailable:
-        _state = (None, "Not logged in to Claude Code - run: claude login")
+        _state = (None, "Not logged in to Claude Code - right-click > Log in")
     except RateLimited:
         # Temporary: keep showing the last values and retry later.
         delay = RATE_LIMIT_BACKOFF
         if _state[0] is None:
             _state = (None, f"Token refresh rate limited - retrying in {RATE_LIMIT_BACKOFF // 60} min")
     except (AuthError, OAuthError):
-        _state = (None, "Claude Code session expired - run: claude login")
+        _state = (None, "Claude Code session expired - right-click > Log in")
     except Exception as e:
         _state = (None, str(e)[:80])
 
@@ -126,6 +128,19 @@ def _poll_forever():
         except Exception:  # e.g. icon redraw failing during sleep/lock: never let the poll thread die
             delay = REFRESH_INTERVAL
         time.sleep(delay)
+
+
+# --- Log in ---
+
+def _log_in():
+    """Run Claude Code's own login (it opens the browser), then refresh the icon. Blocks until done."""
+    claude = shutil.which("claude")
+    if not claude:
+        _tray.notify("Claude Code not found on PATH")
+        return
+    # Its own console: the widget has none, and the login may ask to paste a code.
+    subprocess.run([claude, "auth", "login"], creationflags=subprocess.CREATE_NEW_CONSOLE)
+    _poll()
 
 
 # --- Tray ---
@@ -161,6 +176,8 @@ def main():
                 checked=lambda item: is_startup_enabled(),
             ),
             pystray.MenuItem("Refresh", lambda icon, item: _poll()),
+            # In a thread: the login lasts minutes and would freeze the icon.
+            pystray.MenuItem("Log in", lambda icon, item: threading.Thread(target=_log_in, daemon=True).start()),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", lambda icon, item: icon.stop()),
         ),
